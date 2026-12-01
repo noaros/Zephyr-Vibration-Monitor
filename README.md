@@ -9,4 +9,4 @@ I have experimented with various ways of working with Claude, in an attempt to g
 2. **Engineering:** using judgement to change the outcome, especially diagnosing and fixing problems, including catching the AI's mistakes.
 3. **Understanding:** knowing the concepts and design of all of it, the bugs that occurred and their causes, and, for the hardware, concurrency and data-integrity code, what each part protects against.
 
-In support of the above, this project contains both a log for both decisions and bugs.
+In support of the above, this project contains a log for both decisions and bugs.
