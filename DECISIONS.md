@@ -15,3 +15,13 @@
 - Why:
   - Version: This is a demo project, not a product in the field that needs years of security fixes, so there's no need for LTS. The newest release means the project matches current Zephyr docs and what new projects start on, and the skills carry forward to future versions. Because the version is pinned, the build stays reproducible even after 4.5's support ends in October 2027. For a shipped product, I'd use LTS for its longer stretch of security and bug fixes and its stable APIs, unless we needed specific features of newer versions.
   - Layout: The pin lives in this repo, so anyone who clones it gets the same build. It's also the layout Zephyr recommends: its docs point to the example-application repository, which uses this layout, as the reference for new applications.
+
+## D-002: BMI160 driver
+- Decision: Write my own out-of-tree Zephyr driver for the BMI160, kept in this repo as a module, using the sensor's hardware FIFO.
+- Options considered: Zephyr's upstream BMI160 driver as-is; my own out-of-tree driver; extending the upstream driver (patched copy or upstream contribution).
+- Why:
+  - The upstream driver (Zephyr 4.5.0) never uses the BMI160's 1024-byte FIFO: it reads one sample per data-ready interrupt, with a status read plus a data read over SPI each time.
+  - At the sample rates vibration analysis needs (up to 1600 Hz, a new sample every 625 µs), any delay longer than one sample period, such as a flash write or running the model, overwrites a sample. Gaps in a window distort the FFT.
+  - One interrupt per sample keeps the MCU from staying in deep sleep, which works against the low-power goal. With a FIFO watermark (e.g. 150 samples), it wakes about 150 times less often and reads each batch in one burst, which suits SPI DMA.
+  - Upstream maps all interrupts to INT1; my own driver can use INT1 for the FIFO watermark and INT2 for any-motion wake-up.
+  - Why not extend upstream: I want the driver's design to be mine from the start, built around my sampling pipeline rather than shaped by an existing driver's structure. And upstream review is slow and uncertain, so the project shouldn't wait on it.
