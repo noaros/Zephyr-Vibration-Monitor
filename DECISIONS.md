@@ -25,3 +25,12 @@
   - One interrupt per sample keeps the MCU from staying in deep sleep, which works against the low-power goal. With a FIFO watermark (e.g. 150 samples), it wakes about 150 times less often and reads each batch in one burst, which suits SPI DMA.
   - Upstream maps all interrupts to INT1; my own driver can use INT1 for the FIFO watermark and INT2 for any-motion wake-up.
   - Why not extend upstream: I want the driver's design to be mine from the start, built around my sampling pipeline rather than shaped by an existing driver's structure. And upstream review is slow and uncertain, so the project shouldn't wait on it.
+
+## D-003: Sampling design
+Decided in parts. Done: sample rate. Open: axes, window length, FIFO format, watermark level, hand-off to the processing thread, continuous vs. periodic sampling.
+- Decision:
+  - Sample rate: 1600 Hz accelerometer output data rate.
+- Options considered:
+  - Sample rate: 400 Hz, 800 Hz, 1600 Hz (the BMI160's accelerometer rates are 12.5 × 2ⁿ Hz, so these are the choices near the useful range).
+- Why:
+  - Sample rate: Imbalance shows up at the rotation frequency (1×), which for a small 5 V fan should be well under 200 Hz, so 400 Hz would be enough for imbalance alone. Other faults show up higher: misalignment at 2×, looseness as many harmonics, and a blocked intake as a change at the blade-pass frequency (blades × rotation frequency), which may be several hundred Hz. At 1600 Hz I can see up to 800 Hz, which should cover all of them. At 800 Hz, blade-pass would likely be above the 400 Hz limit, and since the sensor's low-pass filter doesn't cut off sharply, it could fold back into the spectrum as a false peak that looks like a fault harmonic. The cost is twice the data and processing of 800 Hz, and less time before the FIFO fills: headerless, about 106 ms from empty, which the watermark level has to allow for. The fan's blade count and speed will confirm the choice once it arrives.
